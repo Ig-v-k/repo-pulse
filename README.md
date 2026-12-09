@@ -22,6 +22,21 @@ python update.py --repo ../path/to/your/project --open
 `site/index.html` (the list of all your projects). Run it again any time, or schedule it (cron, Windows Task
 Scheduler: `scheduled.cmd`); the pages reload themselves every 30 minutes.
 
+The page is a self-contained file, no server needed. To look at it from another device, serve the folder:
+`python -m http.server -d site`.
+
+## In the terminal
+
+The same page as text, for a server without a browser or a quick look:
+
+```
+python update.py --repo ../path/to/your/project --show    collect and print
+python show.py                                            the only project, or the list of projects
+python show.py shop --details                             one project, plus hints, 12-week trends and pace
+```
+
+Colours follow the page and switch off when the output is not a terminal, with `NO_COLOR=1` or `--color never`.
+
 ## What it shows
 
 | Section | Metrics |
@@ -76,6 +91,7 @@ Other commands:
 ```
 python collect.py --repo PATH [--ref BRANCH] [--only 10_activity] [--print-config]
 python render.py
+python show.py [project] [--last] [--details] [--width N] [--color auto|always|never]
 python -m unittest discover -s tests
 ```
 
@@ -98,6 +114,7 @@ python -m unittest discover -s tests
 update.py         fetch + collect + render, one command on any OS
 collect.py        config, plugins run in isolation, data/<project>/latest.json + history/
 render.py         site/<project>.html per project, site/index.html with the list
+show.py           the same pages in the terminal, from data/<project>/latest.json
 template.html     the page: draws widget TYPES, knows no metric; the summary builds itself
 core/project.py   config: defaults, merge with the file, validation
 core/paths.py     test / vendor / code and the module of a path
