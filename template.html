@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="1800">
+<title>repo-pulse</title>
+<style>
+  /* Plain console: monospace text and numbers only. Color is a hint, the sign (+/−) and group labels carry meaning. */
+  :root { --bg: #0c100e; --fg: #d4dccf; --dim: #7a8579; --faint: #45524a; --good: #4ade80; --bad: #f87171;
+          --warn: #fbbf24; --accent: #67e8f9; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); }
+  body { font: 13px/1.5 ui-monospace, "Cascadia Mono", "JetBrains Mono", Consolas, monospace; -webkit-text-size-adjust: 100%; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 10px 40px; }
+  .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); } .dim { color: var(--dim); }
+  .faint { color: var(--faint); } .accent { color: var(--accent); }
+  section { margin-top: 16px; }
+  h2 { margin: 0 0 2px; font: inherit; color: var(--accent); }
+  h2 .faint { float: right; }
+  .note { color: var(--faint); }
+  .grid { display: grid; column-gap: 2ch; }
+  .grid > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .head { color: var(--faint); }
+  .text div { overflow-wrap: anywhere; }
+  footer { margin-top: 24px; color: var(--faint); overflow-wrap: anywhere; }
+  [title] { cursor: help; }
+  a { color: inherit; text-decoration: none; } a:hover { text-decoration: underline; }
+  @media (max-width: 420px) { body { font-size: 12px; } .grid { column-gap: 1.2ch; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const DATA = /*__DATA__*/null;
+/* translations of the page texts: {english: translated}, from locales/<language>.json (render.py) */
+const UI = /*__UI__*/{};
+const LANGUAGE = /*__LANGUAGE__*/'en';
+const t = (text, values = {}) => (UI[text] || text).replace(/\{(\w+)\}/g, (_, key) => values[key]);
+document.documentElement.lang = LANGUAGE;
+
+/* ---------- formatting ---------- */
+const nf = new Intl.NumberFormat(LANGUAGE, { maximumFractionDigits: 1 });
+const fmt = (value, unit = '') => nf.format(value).replace(/ /g, ' ') + unit;
+const signed = (value, unit = '') => (value > 0 ? '+' : value < 0 ? '−' : '') + fmt(Math.abs(value), unit);
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const grid = (columns, cells) => `<div class="grid" style="grid-template-columns:${columns}">${cells}</div>`;
+const note = (widget) => widget.note ? `<div class="note"># ${esc(widget.note)}</div>` : '';
+
+/* tone of a change from the metric's "good" direction: good / bad / dim (neutral or zero) */
+function tone(delta, good) {
+  if (!delta || !good) return 'dim';
+  return (delta > 0) === (good === 'up') ? 'good' : 'bad';
+}
+
+/* ---------- forecast note for the tooltip: weekly pace from the 12-week series (least squares) ---------- */
+function forecast(row) {
+  const values = row.spark;
+  if (!values || values.length < 4) return '';
+  const n = values.length, meanX = (n - 1) / 2, meanY = values.reduce((s, v) => s + v, 0) / n;
+  let numerator = 0, denominator = 0;
+  values.forEach((v, x) => { numerator += (x - meanX) * (v - meanY); denominator += (x - meanX) ** 2; });
+  const pace = Math.round(numerator / denominator * 10) / 10;
+  if (!pace) return t('pace: no change in {weeks} wk', { weeks: n - 1 });
+  const paceText = t('pace: {value} per week', { value: signed(pace, row.unit) });
+  const weeksText = (weeks) => t('~{weeks} wk', { weeks: Math.round(weeks) }) +
+    (weeks >= 52 ? ' ' + t('(~{years} yr)', { years: fmt(Math.round(weeks / 52 * 10) / 10) }) : '');
+  /* "zero in N weeks" only for counters (no unit) that should go down, and only within 10 years */
+  const weeksToZero = row.value / -pace;
+  if (row.good === 'down' && !row.unit && pace < 0 && weeksToZero <= 520) return `${paceText} · ` + t('zero in {when}', { when: weeksText(weeksToZero) });
+  if (row.good && tone(pace, row.good) === 'bad') return `${paceText} · ` + t('getting worse');
+  return paceText;
+}
+
+/* ---------- widget renderers: add a type = add one function ---------- */
+const WIDGETS = {
+  rows(widget) {
+    const columns = `minmax(0,1fr) auto${' 7ch'.repeat(widget.columns.length)}`;
+    let cells = '<div class="head"></div><div class="head num">' + esc(t('now')) + '</div>' +
+                widget.columns.map((c) => `<div class="head num">${esc(c)}</div>`).join('');
+    for (const row of widget.rows) {
+      const trend = row.spark ? t('weekly ({weeks} wk): ', { weeks: row.spark.length - 1 }) + row.spark.map((v) => fmt(v)).join(' → ') : '';
+      const hint = esc([row.hint, trend, forecast(row), row.good ? t(row.good === 'up' ? 'better when higher' : 'better when lower') : '']
+        .filter(Boolean).join('\n'));
+      cells += `<div title="${hint}">${esc(row.label)}</div><div class="num">${fmt(row.value, row.unit)}</div>`;
+      /* null delta = no data for that moment yet (history-based rows): a dash, not a zero */
+      cells += row.deltas.map((d) => `<div class="num ${tone(d, row.good)}">${d === null ? '—' : d ? signed(d, row.unit) : '0'}</div>`).join('');
+    }
+    return grid(columns, cells) + note(widget);
+  },
+  bars(widget) {
+    const total = widget.items.reduce((sum, item) => sum + item.value, 0);
+    const cells = widget.items.map((item) => `<div title="${esc(item.hint)}">${esc(item.label)}</div>` +
+      `<div class="num">${fmt(item.value, widget.unit)}</div>`).join('');
+    return grid('minmax(0,1fr) auto', cells) + note(widget);
+  },
+  heatmap(widget) {
+    /* text table: rows x column bands (sums), e.g. weekday x 4-hour blocks */
+    const band = Math.max(1, Math.ceil(widget.columns.length / 6));
+    const bands = [];
+    for (let start = 0; start < widget.columns.length; start += band) bands.push([start, Math.min(start + band, widget.columns.length)]);
+    const max = Math.max(1, ...widget.cells.flatMap((row) => bands.map(([a, b]) => row.slice(a, b).reduce((s, v) => s + v, 0))));
+    const columns = `4ch${' 1fr'.repeat(bands.length)}`;
+    let cells = '<div class="head"></div>' + bands.map(([a, b]) =>
+      `<div class="head num">${esc(widget.columns[a])}–${esc(Number(widget.columns[b - 1]) + 1 || widget.columns[b - 1])}</div>`).join('');
+    widget.rows.forEach((label, r) => {
+      cells += `<div class="dim">${esc(label)}</div>`;
+      cells += bands.map(([a, b]) => {
+        const sum = widget.cells[r].slice(a, b).reduce((s, v) => s + v, 0);
+        const level = sum === 0 ? 'faint' : sum >= max * 0.6 ? 'good' : '';
+        return `<div class="num ${level}">${sum}</div>`;
+      }).join('');
+    });
+    return grid(columns, cells) + note(widget);
+  },
+  text(widget) {
+    return '<div class="text">' + widget.lines.map((l) => `<div class="${l.tone || ''}">${esc(l.text)}</div>`).join('') + '</div>';
+  },
+};
+
+/* ---------- summary: generic over every metric row that has a "good" direction ---------- */
+function summarize(sections) {
+  const changes = [];
+  for (const section of sections) for (const widget of section.widgets) {
+    if (widget.type !== 'rows') continue;
+    const column = widget.columns[widget.columns.length - 1];
+    for (const row of widget.rows) {
+      const delta = row.deltas[row.deltas.length - 1];
+      if (!row.good || !delta) continue;
+      const before = Math.abs(row.value - delta) || 1;
+      changes.push({ row, delta, column, weight: Math.abs(delta) / before, better: tone(delta, row.good) === 'good' });
+    }
+  }
+  changes.sort((a, b) => b.weight - a.weight);
+  return { better: changes.filter((c) => c.better), worse: changes.filter((c) => !c.better) };
+}
+
+function renderSummary(summary) {
+  const group = (title, items, css) => items.length ? `<div class="dim">${title}</div>` + grid('minmax(0,1fr) auto auto',
+    items.map((c) => `<div>  ${esc(c.row.label)}</div><div class="num ${css}">${signed(c.delta, c.row.unit)}</div>` +
+                     `<div class="num dim">${esc(c.column)}</div>`).join('')) : '';
+  const body = group(t('better:'), summary.better.slice(0, 5), 'good') + group(t('worse:'), summary.worse.slice(0, 5), 'bad');
+  return `<section><h2>${t('SUMMARY')}</h2>${body || `<div class="dim">${t('no changes')}</div>`}</section>`;
+}
+
+/* ---------- index page: the list of projects (render.py writes it with DATA = {projects: [...]}) ---------- */
+function renderIndex(app) {
+  document.title = 'repo-pulse';
+  const cells = DATA.projects.map((p) => {
+    const generated = new Date(p.generated * 1000);
+    const stale = (Date.now() - generated) / 36e5 > 26;
+    return `<div><a class="good" href="${esc(p.page)}">${esc(p.project)}</a></div>` +
+      `<div class="accent">${esc(p.ref.replace(/^origin\//, ''))}</div>` +
+      `<div class="num ${stale ? 'bad' : 'dim'}">${generated.toLocaleString(LANGUAGE, { dateStyle: 'short', timeStyle: 'short' })}</div>` +
+      `<div class="num ${p.failed ? 'bad' : 'dim'}">${p.failed ? t('errors {count}', { count: p.failed }) : 'ok'}</div>`;
+  }).join('');
+  app.innerHTML = `<header><div><span class="good">repo-pulse</span>$ projects</div></header><section><h2>${t('PROJECTS')}</h2>` +
+    (cells ? grid('minmax(0,1fr) auto auto auto', cells) : `<div class="dim">${t('no data: run update.py')}</div>`) +
+    '</section>';
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (!DATA) { app.innerHTML = `<div class="bad">${t('no data: run update.py')}</div>`; return; }
+  if (DATA.projects) { renderIndex(app); return; }
+  const generated = new Date(DATA.generated * 1000);
+  const stale = (Date.now() - generated) / 36e5 > 26;
+  const summary = summarize(DATA.sections);
+  const failed = DATA.sections.filter((s) => s.error).length;
+  const branch = DATA.ref.replace(/^origin\//, '');
+
+  document.title = `${DATA.project || 'repo'} · repo-pulse`;
+  let html = `<header><div><span class="good">${esc(DATA.project || 'repo')}</span>:<span class="accent">${esc(branch)}</span>$ repo-pulse --today</div>` +
+    `<div><span class="good">${t('better {count}', { count: summary.better.length })}</span>  ` +
+    `<span class="bad">${t('worse {count}', { count: summary.worse.length })}</span>` +
+    (failed ? `  <span class="bad">${t('errors {count}', { count: failed })}</span>` : '') +
+    `  <span class="${stale ? 'bad' : 'dim'}">${generated.toLocaleString(LANGUAGE, { dateStyle: 'short', timeStyle: 'short' })}` +
+    `${stale ? ' ' + t('stale') : ''}</span></div></header>`;
+  html += renderSummary(summary);
+  for (const section of DATA.sections) {
+    const body = section.widgets.map((w) => (WIDGETS[w.type] || (() => `<div class="bad">${t('unknown widget: {type}', { type: esc(w.type) })}</div>`))(w)).join('');
+    html += `<section><h2>${esc(section.title)}<span class="faint">${section.took}s</span></h2>${body}</section>`;
+  }
+  html += `<footer>${esc(DATA.ref)} @ ${esc(DATA.head.sha)} · ${DATA.took}s · ` + t('{count} sections', { count: DATA.sections.length }) +
+    ` · <a href="index.html">${t('all projects')}</a></footer>`;
+  app.innerHTML = html;
+}
+render();
+</script>
+</body>
+</html>

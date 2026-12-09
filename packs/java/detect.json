@@ -1,0 +1,5 @@
+{
+  "_comment": "packs: \"auto\" turns this pack on when the repository has at least min_files non-vendor files with these extensions",
+  "extensions": [".java"],
+  "min_files": 20
+}
