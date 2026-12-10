@@ -1,0 +1,23 @@
+name: Metric or feature request
+description: A new metric, stack pack or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What question should it answer
+      description: What you want to know about your repository and why it matters.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could be measured
+      description: Data source (git log, files, a local tool), how the number is computed, whether higher is better.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Fits the project
+      options:
+        - label: Works without network access and without new packages to install
+          required: true

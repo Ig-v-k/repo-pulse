@@ -256,9 +256,8 @@ class HistoryTest(unittest.TestCase):
 
 class ToolsTest(unittest.TestCase):
     def test_missing_tool_raises_with_its_path(self):
-        with tempfile.TemporaryDirectory() as directory:
-            with self.assertRaises(FileNotFoundError) as raised:
-                Tools(directory).run('nope', 'nope.py')
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(FileNotFoundError) as raised:
+            Tools(directory).run('nope', 'nope.py')
 
         self.assertIn('nope.py', str(raised.exception))
 

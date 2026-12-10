@@ -1,19 +1,32 @@
 # repo-pulse
 
+[![ci](https://github.com/Ig-v-k/repo-pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Ig-v-k/repo-pulse/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/Ig-v-k/repo-pulse/branch/main/graph/badge.svg)](https://codecov.io/gh/Ig-v-k/repo-pulse)
+[![CodeQL](https://github.com/Ig-v-k/repo-pulse/actions/workflows/codeql.yml/badge.svg)](https://github.com/Ig-v-k/repo-pulse/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Ig-v-k/repo-pulse/badge)](https://scorecard.dev/viewer/?uri=github.com/Ig-v-k/repo-pulse)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Hits-of-Code](https://hitsofcode.com/github/Ig-v-k/repo-pulse?branch=main)](https://hitsofcode.com/github/Ig-v-k/repo-pulse/view?branch=main)
+
+[![Python 3.10-3.14](https://img.shields.io/badge/python-3.10%20%E2%80%93%203.14-3776ab?logo=python&logoColor=white)](https://github.com/Ig-v-k/repo-pulse/actions/workflows/ci.yml)
+[![Linux | macOS | Windows](https://img.shields.io/badge/os-linux%20%7C%20macos%20%7C%20windows-informational)](https://github.com/Ig-v-k/repo-pulse/actions/workflows/ci.yml)
+[![Dependencies: 0](https://img.shields.io/badge/dependencies-0-brightgreen)](#quick-start)
+[![Last commit](https://img.shields.io/github/last-commit/Ig-v-k/repo-pulse/main)](https://github.com/Ig-v-k/repo-pulse/commits/main)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A local, plain-text dashboard of any git repository: numbers, changes against 24 h / 7 days ago, and a 12-week
 trend in the tooltip. It looks like a console, not a BI tool: no charts, no icons, no sign-up.
 
 ![repo-pulse on google/gson](docs/screenshot.png)
 
 - **Local only.** It reads your clone with `git` and writes a static HTML page. Nothing leaves your machine.
-- **Zero setup.** Point it at a repository and run. Python 3 (tested on 3.13) and git, no packages to install.
+- **Zero setup.** Point it at a repository and run. Python 3.10+ and git, no packages to install.
 - **History for free.** Most metrics are recomputed on past revisions, so the trends are there on day one.
 - **Pluggable.** A metric is one Python file. A broken plugin shows a red card, the rest of the page still works.
 
 ## Quick start
 
 ```
-git clone https://github.com/<you>/repo-pulse.git
+git clone https://github.com/Ig-v-k/repo-pulse.git
 cd repo-pulse
 python update.py --repo ../path/to/your/project --open
 ```
@@ -128,6 +141,12 @@ core/tools.py     the only place that starts local tools (config "tools")
 core/i18n.py      t(text): English source, locales/<language>.json
 metrics/          generic plugins, packs/<stack>/ stack plugins
 ```
+
+## Contributing
+
+Bug reports, metric ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change runs
+through unit tests and a full run on this repository on Linux, macOS and Windows with Python 3.10 to 3.14.
+Vulnerabilities: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

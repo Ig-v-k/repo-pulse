@@ -108,7 +108,7 @@ def _check(settings):
         try:
             re.compile(settings[section][key])
         except (re.error, TypeError) as error:
-            raise ConfigError(f'{section}.{key}: bad regex: {error}')
+            raise ConfigError(f'{section}.{key}: bad regex: {error}') from error
     if settings['packs'] != 'auto' and not (isinstance(settings['packs'], list)
                                             and all(isinstance(item, str) for item in settings['packs'])):
         raise ConfigError('packs must be "auto" or a list of strings')
@@ -128,7 +128,7 @@ def load(path=None, overrides=None):
             with open(path, encoding='utf-8') as file:
                 raw = json.load(file)
         except (OSError, ValueError) as error:
-            raise ConfigError(f'{path}: {error}')
+            raise ConfigError(f'{path}: {error}') from error
         if not isinstance(raw, dict):
             raise ConfigError(f'{path}: top level must be an object')
         base = os.path.dirname(os.path.abspath(path))
@@ -146,4 +146,4 @@ def load(path=None, overrides=None):
     try:
         return Project(settings)
     except (ValueError, TypeError, KeyError, re.error) as error:
-        raise ConfigError(f'modules: {error}')
+        raise ConfigError(f'modules: {error}') from error

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work or shows a wrong number
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command you ran and its output (the FAIL lines of collect.py matter most).
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Windows 11, Python 3.13.5, git 2.47
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: Config (optional)
+      description: Your project JSON, without anything you do not want public.
+      render: json
