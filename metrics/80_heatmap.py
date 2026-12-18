@@ -7,6 +7,15 @@ from core.i18n import t
 TITLE = t('WHEN COMMITS HAPPEN · 90d')
 ORDER = 80
 DAYS = tuple(t(day) for day in ('Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'))
+ABOUT = {
+    'question': 'When does the team commit: working hours, evenings, weekends?',
+    'source': 'git log of the last 90 days, author time',
+    'caveats': [
+        "Hours are in the time zone of the machine that runs repo-pulse, not the author's own (see ROADMAP).",
+        'Commit time is not work time: rebases and batch pushes move it.',
+        'The team pattern only, never a person.',
+    ],
+}
 
 
 def collect(ctx):

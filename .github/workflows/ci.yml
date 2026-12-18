@@ -43,6 +43,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: unit tests
         run: python -m unittest discover -s tests -v
+      - name: plugin conformance, catalog, translations
+        run: python check.py
       - name: smoke run on this repository
         run: |
           python collect.py --repo . --ref HEAD

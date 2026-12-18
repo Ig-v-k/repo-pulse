@@ -9,6 +9,15 @@ from core.i18n import t
 TITLE = t('FILES')
 ORDER = 30
 KINDS = 4  # file types listed as their own rows
+ABOUT = {
+    'question': 'How big is the code base, how much of it is tests, and which file types make it up?',
+    'source': "git grep -c '^' at the branch head and at the points 24 h, 7 d, 30 d and 12 weeks back",
+    'caveats': [
+        'Physical lines: blank lines and comments count.',
+        'Generated files committed to the repository count as code unless paths.vendor or paths.not_code lists them.',
+        'The test ratio compares line counts, not coverage.',
+    ],
+}
 
 
 def _lines(ctx, revision):

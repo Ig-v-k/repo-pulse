@@ -7,6 +7,16 @@ from core.i18n import t
 
 TITLE = t('QUALITY')
 ORDER = 20
+ABOUT = {
+    'question': 'Is the Java code getting better: more tests, fewer smells and giant classes?',
+    'source': 'git grep on .java files at the branch head and at the past points (no build, no parser)',
+    'caveats': [
+        'Regular expressions on lines, not a parser: comments and strings match too.',
+        'A god class is a file longer than the limit; one file may hold several classes.',
+    ],
+    'options': {'unit_tests': 'glob of unit test classes (default *Test.java)',
+                'god_class_lines': 'lines above which a class is a god class (default 2000)'},
+}
 
 
 def _java_lines(ctx, revision):

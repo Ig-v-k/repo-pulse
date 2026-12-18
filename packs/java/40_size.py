@@ -4,6 +4,14 @@ from core.i18n import t
 
 TITLE = t('JAVA SIZE')
 ORDER = 40
+ABOUT = {
+    'question': 'How does the Java code base grow, and how big is an average class?',
+    'source': "git grep -c '^' on .java files and the file list, at the branch head and the past points",
+    'caveats': [
+        'One file is one class: nested classes are not counted.',
+        'JS files and docs/ADR folders are counted here although they are not Java (see ROADMAP).',
+    ],
+}
 
 
 def _main_java(ctx, revision):

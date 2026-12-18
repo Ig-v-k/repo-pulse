@@ -7,6 +7,8 @@ A plugin is any *.py file in a plugin folder (a leading '_' disables it) with:
 Its id is the file name without .py. Folders are read in order (built-in metrics/, packs, the project's own
 folders): a later plugin with the same id replaces the earlier one, so a project can swap a built-in plugin.
 A failing or contract-breaking plugin becomes an error section; the others are not affected.
+Optional: ABOUT = {'question': ..., 'source': ..., 'caveats': [...], 'options': {...}} describes the plugin for
+docs/METRICS.md (check.py); it is not needed to run. The full contract: docs/ARCHITECTURE.md.
 """
 import importlib.util
 import os
@@ -28,7 +30,7 @@ def discover(directories, only=None, disable=()):
             if plugin_id not in disable and (not only or plugin_id in only)]
 
 
-def _load(plugin_id, path):
+def load(plugin_id, path):
     spec = importlib.util.spec_from_file_location(f'metrics.{plugin_id}', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -39,7 +41,7 @@ def run(plugin_id, path, ctx):
     started = time.time()
     section = {'id': plugin_id, 'title': plugin_id, 'order': 999, 'widgets': [], 'error': None}
     try:
-        module = _load(plugin_id, path)
+        module = load(plugin_id, path)
         section['title'] = getattr(module, 'TITLE', plugin_id)
         section['order'] = getattr(module, 'ORDER', 999)
         produced = module.collect(ctx)
@@ -47,7 +49,9 @@ def run(plugin_id, path, ctx):
         if problems:
             raise ValueError('contract: ' + '; '.join(problems))
         section['widgets'] = produced
-    except Exception as error:  # isolation: one plugin must never break the dashboard
+    except KeyboardInterrupt:
+        raise
+    except BaseException as error:  # isolation: one plugin must never break the dashboard, sys.exit() included
         section['error'] = f'{type(error).__name__}: {error}'
         section['widgets'] = [widgets.text(widgets.line(t('ERROR: {error}', error=section['error']), 'bad'))]
         section['traceback'] = traceback.format_exc(limit=3)

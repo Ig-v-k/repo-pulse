@@ -4,6 +4,16 @@ from core.i18n import t
 
 TITLE = t('ACTIVITY')
 ORDER = 10
+ABOUT = {
+    'question': 'How much work lands on the branch, and is it more or less than in the period before?',
+    'source': 'git log of the last 365 days: non-merge commits with numstat, commit time; merge commits for PRs',
+    'caveats': [
+        'Only what reached the measured branch counts, by commit time: a big merge shows up on the day it lands.',
+        'Authors are git author names: one person under two names counts twice (.mailmap is not read yet).',
+        'Bug share is over commits whose subject has a type (commits.type); untyped commits are not in the base.',
+        'A commit with tests is one that touches any test path, a test refactoring included.',
+    ],
+}
 
 
 def _share(part, whole):

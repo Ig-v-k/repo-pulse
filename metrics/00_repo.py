@@ -6,6 +6,11 @@ from core.i18n import t
 
 TITLE = t('REPOSITORY')
 ORDER = 0
+ABOUT = {
+    'question': 'How long and how big is the history, and what is at the branch head?',
+    'source': 'git rev-list and git log of the measured branch',
+    'caveats': ['Age counts from the first commit of the branch: imported or squashed history looks younger.'],
+}
 
 
 def collect(ctx):

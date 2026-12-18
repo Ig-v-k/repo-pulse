@@ -6,6 +6,7 @@ so two plugins asking the same question pay for it once.
 import tempfile
 import threading
 import time
+import types
 from concurrent.futures import ThreadPoolExecutor
 
 from core.project import load as load_project
@@ -106,7 +107,8 @@ class Context:
 
     # --- commit log ------------------------------------------------------------------------------
     def commits(self):
-        """Non-merge commits of the last 365 days with numstat (cached)."""
+        """Non-merge commits of the last 365 days with numstat (cached). Shared by every plugin, so read-only:
+        a tuple of mappings with 'changes' a tuple of (added, deleted, path) and 'tasks' a frozenset."""
         return self._cached(('commits',), self._read_log)
 
     def window(self, start_days, end_days=0):
@@ -135,11 +137,11 @@ class Context:
                     changes.append((int(added) if added.isdigit() else 0,
                                     int(deleted) if deleted.isdigit() else 0, path))
             type_match = self.project.type_re.match(subject)
-            commits.append({'sha': sha, 'author': author, 'author_time': int(author_time),
-                            'commit_time': int(commit_time), 'subject': subject, 'changes': changes,
-                            'type': type_match.group(1) if type_match else None,
-                            'tasks': set(self.project.task_re.findall(subject))})
-        return commits
+            commits.append(types.MappingProxyType({
+                'sha': sha, 'author': author, 'author_time': int(author_time), 'commit_time': int(commit_time),
+                'subject': subject, 'changes': tuple(changes), 'type': type_match.group(1) if type_match else None,
+                'tasks': frozenset(self.project.task_re.findall(subject))}))
+        return tuple(commits)
 
     def close(self):
         self._pool.shutdown(wait=False)

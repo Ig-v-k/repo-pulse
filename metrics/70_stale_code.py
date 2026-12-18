@@ -9,6 +9,16 @@ from core.i18n import t
 TITLE = t('STALE CODE')
 ORDER = 70
 KINDS = 3  # extensions listed under the share when the config gives none
+ABOUT = {
+    'question': 'How much code has nobody touched for years?',
+    'source': 'git log --name-only for the last N years and the file list at the branch head',
+    'caveats': [
+        'Finished, stable code is stale too: read it as unknown, not as bad.',
+        'A rename counts as a touch; tests are left out.',
+    ],
+    'options': {'years': 'untouched for at least this many years (default 5)',
+                'extensions': 'file endings to look at (default: every code file of paths.code)'},
+}
 
 
 def collect(ctx):

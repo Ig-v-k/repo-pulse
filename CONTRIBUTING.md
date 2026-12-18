@@ -9,18 +9,21 @@ Thanks for taking the time. Issues and pull requests are welcome.
 - **Local only.** Nothing is sent anywhere, no telemetry.
 - **Plain text.** The page and the console view stay text and numbers: no charts, no icons.
 - **One metric, one file.** A new metric is a plugin in `metrics/`, `packs/<stack>/` or your own folder; the core and
-  `template.html` know widget types, never single metrics. See "Add a metric" in the [README](README.md).
+  `template.html` know widget types, never single metrics. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **No project specifics.** Paths, names and conventions of one project go to its config, never into a plugin.
 
 ## Before a pull request
 
 ```
 python -m unittest discover -s tests
+python check.py
 ruff check .
 python collect.py --repo . --ref HEAD && python render.py && python show.py --color never
 ```
 
-- Add or update a test for the behaviour you change (`tests/`).
+- Add or update a test for the behaviour you change (`tests/`). A new plugin: see [docs/PLUGINS.md](docs/PLUGINS.md);
+  after changing a plugin's docstring or `ABOUT`, run `python check.py --write-catalog`.
+- A defect you found but do not fix goes to [ROADMAP.md](ROADMAP.md) with a *done when*.
 - New user-facing texts are English and wrapped in `t(...)`; add the Russian line to `locales/ru.json` if you can.
 - Keep a line in [CHANGELOG.md](CHANGELOG.md) under "Unreleased".
 - One topic per pull request; describe what changes for the user.

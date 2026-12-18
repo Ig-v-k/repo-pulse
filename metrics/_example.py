@@ -28,6 +28,12 @@ from core.i18n import t
 
 TITLE = t('EXAMPLE')
 ORDER = 90
+ABOUT = {  # optional, for docs/METRICS.md: python check.py --write-catalog
+    'question': 'Which question does the section answer?',
+    'source': 'where the numbers come from: git log, git grep, a tool, a file, an API',
+    'caveats': ['how the number can mislead'],
+    'options': {'name': 'what "options": {"example": {"name": ...}} changes (default ...)'},
+}
 
 
 def collect(ctx):

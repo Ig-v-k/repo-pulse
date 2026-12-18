@@ -8,19 +8,23 @@ import subprocess
 import sys
 
 
+class ToolUnavailable(FileNotFoundError):
+    """The tool is not on this machine (or no tools folder is set): the plugin's card says so, check.py skips it."""
+
+
 class Tools:
     def __init__(self, root):
         self.root = root
 
     def script(self, tool, script):
         if not self.root:
-            raise FileNotFoundError(f'tools folder is not set (config "tools" or --tools), needed for {tool}')
+            raise ToolUnavailable(f'tools folder is not set (config "tools" or --tools), needed for {tool}')
         return os.path.join(self.root, tool, script)
 
     def run(self, tool, script, *args, timeout=120):
         path = self.script(tool, script)
         if not os.path.isfile(path):
-            raise FileNotFoundError(f'tool not found: {path}')
+            raise ToolUnavailable(f'tool not found: {path}')
         environment = dict(os.environ, PYTHONIOENCODING='utf-8')
         result = subprocess.run([sys.executable, '-I', path, *args], capture_output=True, encoding='utf-8',
                                 errors='replace', timeout=timeout, env=environment)

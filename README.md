@@ -21,7 +21,8 @@ trend in the tooltip. It looks like a console, not a BI tool: no charts, no icon
 - **Local only.** It reads your clone with `git` and writes a static HTML page. Nothing leaves your machine.
 - **Zero setup.** Point it at a repository and run. Python 3.10+ and git, no packages to install.
 - **History for free.** Most metrics are recomputed on past revisions, so the trends are there on day one.
-- **Pluggable.** A metric is one Python file. A broken plugin shows a red card, the rest of the page still works.
+- **Pluggable.** A metric is one Python file. A broken plugin shows a red card, the rest of the page still works,
+  and `python check.py` tests every plugin, yours included, before it reaches the page.
 
 ## Quick start
 
@@ -105,47 +106,40 @@ Other commands:
 python collect.py --repo PATH [--ref BRANCH] [--only 10_activity] [--print-config]
 python render.py
 python show.py [project] [--last] [--details] [--width N] [--color auto|always|never]
+python check.py [--config FILE] [--plugins DIR ...] [--strict] [--write-catalog]
 python -m unittest discover -s tests
 ```
 
 ## Add a metric
 
-1. Copy `metrics/_example.py` to `metrics/` (any repository), `packs/<stack>/` (one stack) or your project's plugin
-   folder. Name it `NN_name.py`: `NN` is its place on the page.
-2. Return widgets from `collect(ctx)`. No other file changes.
+Copy `metrics/_example.py` to `metrics/NN_name.py` (or a pack, or your project's plugin folder), fill in
+`collect(ctx)` and `ABOUT`, run `python check.py`. No other file changes. Step by step: [docs/PLUGINS.md](docs/PLUGINS.md).
 
-- A value you can compute on any revision: `widgets.series_metric(label, ctx.series(measure))`.
-- A value known only now (an API, a database, a tool's output): `widgets.snapshot_metric(label, value)`; its deltas
-  and trend come from the daily history in `data/<project>/history/`.
-- `good='up'|'down'` colours the change and puts it into the summary.
-- Paths and names of a project never go into a plugin: use `ctx.paths.is_test(path)`, `ctx.project.option(...)`.
-- Texts are English and wrapped in `t(...)`; translations go to `locales/<language>.json`.
+## Documentation
 
-## Architecture
+| | |
+|---|---|
+| [docs/METRICS.md](docs/METRICS.md) | every metric: the question it answers, its source, its options, how it can mislead (generated) |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | data flow, module boundaries, the plugin / `ctx` / widget / data contracts, isolation, control |
+| [docs/PLUGINS.md](docs/PLUGINS.md) | writing a plugin: steps, kinds of rows, `ABOUT`, rules, tests |
+| [ROADMAP.md](ROADMAP.md) | the living plan: known defects, missing metrics, data sources, each with a checkable *done when* |
+| [CHANGELOG.md](CHANGELOG.md) | what changed for users |
+
+## Checks
 
 ```
-update.py         fetch + collect + render, one command on any OS
-collect.py        config, plugins run in isolation, data/<project>/latest.json + history/
-render.py         site/<project>.html per project, site/index.html with the list
-show.py           the same pages in the terminal, from data/<project>/latest.json
-template.html     the page: draws widget TYPES, knows no metric; the summary builds itself
-core/project.py   config: defaults, merge with the file, validation
-core/paths.py     test / vendor / code and the module of a path
-core/packs.py     stack packs picked by detect.json
-core/context.py   cached revisions, files, grep, commit log; ctx.series(measure)
-core/history.py   daily values for metrics that cannot be recomputed on old revisions
-core/widgets.py   widget contract (rows, bars, heatmap, text) + validate()
-core/plugins.py   discovery and isolated run: an error becomes a red card
-core/git.py       the only place that starts git
-core/tools.py     the only place that starts local tools (config "tools")
-core/i18n.py      t(text): English source, locales/<language>.json
-metrics/          generic plugins, packs/<stack>/ stack plugins
+python check.py                            every plugin on generated repositories, catalog, translations
+python check.py --config my-project.json   plus your project's own plugins, with its settings and tools
 ```
+
+Every plugin, built-in or your own, is run on two generated repositories and must keep the contract: no error,
+valid widgets, the same output twice, nothing shared changed, only the standard library imported. A new plugin is
+covered without a test of its own.
 
 ## Contributing
 
 Bug reports, metric ideas and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Every change runs
-through unit tests and a full run on this repository on Linux, macOS and Windows with Python 3.10 to 3.14.
+through unit tests, `check.py` and a full run on this repository on Linux, macOS and Windows with Python 3.10 to 3.14.
 Vulnerabilities: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## License

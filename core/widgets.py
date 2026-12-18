@@ -9,6 +9,7 @@ Types:
 """
 from core.i18n import t
 
+TYPES = ('rows', 'bars', 'heatmap', 'text')  # a new type needs template.html and show.py too (check.py)
 GOOD_DIRECTIONS = (None, 'up', 'down')
 TONES = (None, 'good', 'bad', 'warn', 'dim')
 
